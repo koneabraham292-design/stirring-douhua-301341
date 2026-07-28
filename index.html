@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LE TRADING — Terminal 01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c10;
+    --bg-panel: #10141b;
+    --bg-panel-alt: #0d1017;
+    --border: #232a36;
+    --border-bright: #35404f;
+    --text-primary: #e9ecf1;
+    --text-muted: #8b93a1;
+    --text-dim: #545e6e;
+    --amber: #f5a623;
+    --amber-dim: #7a5719;
+    --green: #00d97e;
+    --green-dim: #0a3d2a;
+    --red: #ff4757;
+    --red-dim: #4a1620;
+    --font-display: 'Fraunces', serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text-primary);
+    font-family:var(--font-mono);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important;}
+  }
+
+  a{color:inherit;}
+  ::selection{background:var(--amber); color:var(--bg);}
+
+  /* ===== TICKER ===== */
+  .ticker-wrap{
+    position:sticky; top:0; z-index:100;
+    background:#000; border-bottom:1px solid var(--border-bright);
+    overflow:hidden; white-space:nowrap;
+    font-size:0.72rem; letter-spacing:0.03em;
+  }
+  .ticker{
+    display:inline-block;
+    padding:8px 0;
+    animation: scroll-ticker 38s linear infinite;
+  }
+  .ticker span{ padding:0 22px; color:var(--text-muted); }
+  .ticker span.up{color:var(--green);}
+  .ticker span.down{color:var(--red);}
+  @keyframes scroll-ticker{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-50%);}
+  }
+
+  /* ===== NAV ===== */
+  nav{
+    position:sticky; top:33px; z-index:99;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 5%;
+    background:rgba(10,12,16,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+    font-size:0.75rem;
+  }
+  .nav-brand{font-weight:600; letter-spacing:0.08em; color:var(--amber);}
+  .nav-links{display:flex; gap:26px;}
+  .nav-links a{color:var(--text-muted); text-decoration:none; transition:color .2s;}
+  .nav-links a:hover{color:var(--text-primary);}
+  @media (max-width:800px){ .nav-links{display:none;} }
+
+  section{padding:100px 5% 60px; max-width:1180px; margin:0 auto;}
+
+  .eyebrow{
+    display:flex; align-items:center; gap:10px;
+    font-size:0.72rem; color:var(--text-dim); letter-spacing:0.12em;
+    margin-bottom:20px;
+  }
+  .eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--amber);}
+  .eyebrow .num{color:var(--amber); font-weight:600;}
+
+  h1,h2,h3{font-family:var(--font-display); font-weight:600; letter-spacing:-0.01em;}
+
+  /* ===== HERO ===== */
+  .hero{
+    padding-top:70px;
+    min-height:88vh;
+    display:flex; flex-direction:column; justify-content:center;
+    position:relative;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem, 7vw, 5.6rem);
+    line-height:1.02;
+    color:var(--text-primary);
+    max-width:900px;
+  }
+  .hero h1 em{ font-style:italic; color:var(--amber); }
+  .hero-sub{
+    margin-top:26px; max-width:560px;
+    color:var(--text-muted); font-size:1rem; line-height:1.75;
+  }
+  .hero-meta{
+    margin-top:46px; display:flex; gap:40px; flex-wrap:wrap;
+    font-size:0.78rem;
+  }
+  .hero-meta div{border-left:2px solid var(--amber); padding-left:12px;}
+  .hero-meta .label{color:var(--text-dim); letter-spacing:0.08em;}
+  .hero-meta .value{color:var(--text-primary); font-size:1rem; margin-top:2px; font-weight:600;}
+
+  .chart-wrap{
+    margin-top:60px; border:1px solid var(--border); background:var(--bg-panel);
+    padding:20px; border-radius:2px;
+  }
+  .chart-wrap .chart-label{ display:flex; justify-content:space-between; font-size:0.68rem; color:var(--text-dim); margin-bottom:8px;}
+
+  /* ===== PANEL / MODULE STYLE ===== */
+  .panel{
+    border:1px solid var(--border);
+    background:var(--bg-panel);
+    border-radius:2px;
+  }
+  .panel-head{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 16px; border-bottom:1px solid var(--border);
+    font-size:0.68rem; color:var(--text-dim); letter-spacing:0.08em;
+  }
+  .panel-head .lights{display:flex; gap:5px;}
+  .panel-head .lights span{width:7px; height:7px; border-radius:50%; background:var(--border-bright); display:block;}
+  .panel-body{padding:24px;}
+
+  .section-title{
+    font-size:clamp(1.8rem, 3.4vw, 2.7rem);
+    margin-bottom:14px;
+    max-width:750px;
+  }
+  .section-desc{ color:var(--text-muted); max-width:640px; font-size:0.94rem; margin-bottom:44px; }
+
+  /* ===== GRID CARDS ===== */
+  .grid{ display:grid; gap:18px; }
+  .grid-3{ grid-template-columns:repeat(3, 1fr); }
+  .grid-2{ grid-template-columns:repeat(2, 1fr); }
+  @media (max-width:850px){ .grid-3, .grid-2{grid-template-columns:1fr;} }
+
+  .card{
+    border:1px solid var(--border); background:var(--bg-panel-alt);
+    padding:24px; border-radius:2px; transition:border-color .25s, transform .25s;
+  }
+  .card:hover{ border-color:var(--border-bright); transform:translateY(-2px); }
+  .card .tag{ font-size:0.68rem; color:var(--amber); letter-spacing:0.08em; margin-bottom:12px; display:block;}
+  .card h3{ font-size:1.15rem; margin-bottom:10px; color:var(--text-primary); }
+  .card p{ color:var(--text-muted); font-size:0.87rem; }
+
+  /* ===== MARKET TABLE ===== */
+  table{ width:100%; border-collapse:collapse; font-size:0.85rem; }
+  th{ text-align:left; color:var(--text-dim); font-weight:500; font-size:0.68rem; letter-spacing:0.08em; padding:10px 12px; border-bottom:1px solid var(--border-bright);}
+  td{ padding:12px 12px; border-bottom:1px solid var(--border); color:var(--text-muted); }
+  tr:last-child td{ border-bottom:none; }
+  td.name{ color:var(--text-primary); font-weight:500; }
+  td.pos{ color:var(--green); }
+  td.neg{ color:var(--red); }
+
+  /* ===== RISK BAR VISUAL ===== */
+  .risk-visual{ display:flex; align-items:flex-end; gap:6px; height:120px; margin:30px 0; }
+  .risk-visual .bar{ flex:1; background:linear-gradient(180deg, var(--red), var(--red-dim)); border-radius:2px 2px 0 0; position:relative; }
+  .risk-visual .bar.safe{ background:linear-gradient(180deg, var(--green), var(--green-dim)); }
+
+  /* ===== TIMELINE / STRATEGY LIST ===== */
+  .strat-row{
+    display:grid; grid-template-columns:70px 1fr 1fr; gap:20px;
+    padding:22px 0; border-bottom:1px solid var(--border);
+    align-items:start;
+  }
+  .strat-row:first-child{ border-top:1px solid var(--border); }
+  .strat-row .idx{ color:var(--amber); font-weight:700; font-size:0.9rem; }
+  .strat-row h3{ font-size:1.15rem; margin-bottom:6px; }
+  .strat-row .meta{ color:var(--text-muted); font-size:0.85rem; }
+  .strat-row .horizon{ font-size:0.7rem; color:var(--text-dim); letter-spacing:0.06em; }
+  .strat-row .horizon b{ color:var(--amber); display:block; font-size:0.95rem; margin-top:4px; font-family:var(--font-display); }
+  @media (max-width:700px){ .strat-row{ grid-template-columns:1fr; } }
+
+  /* ===== PSYCH CYCLE ===== */
+  .cycle{ position:relative; display:flex; flex-wrap:wrap; gap:14px; margin-top:20px;}
+  .cycle .node{
+    flex:1; min-width:150px; border:1px solid var(--border); padding:18px;
+    background:var(--bg-panel-alt); font-size:0.85rem; position:relative;
+  }
+  .cycle .node .n{ color:var(--amber); font-size:0.68rem; letter-spacing:0.08em; display:block; margin-bottom:8px;}
+  .cycle .node.euphoria{ border-color: var(--green-dim); }
+  .cycle .node.panic{ border-color: var(--red-dim); }
+
+  /* ===== GLOSSARY ===== */
+  .glossary{ display:grid; grid-template-columns:1fr 1fr; gap:0 40px; }
+  .glossary dt{ color:var(--amber); font-weight:600; font-size:0.88rem; margin-top:18px; font-family:var(--font-display); font-size:1.05rem;}
+  .glossary dd{ color:var(--text-muted); font-size:0.85rem; margin-top:4px; }
+  @media (max-width:700px){ .glossary{grid-template-columns:1fr;} }
+
+  /* ===== FOOTER ===== */
+  footer{
+    border-top:1px solid var(--border); padding:50px 5%; margin-top:60px;
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px;
+    font-size:0.75rem; color:var(--text-dim);
+  }
+  footer .warn{ max-width:600px; line-height:1.7; }
+  footer .warn b{ color:var(--red); }
+
+  .divider{ height:1px; background:var(--border); margin:70px 0; }
+
+  code.kw{ color:var(--amber); background:var(--bg-panel-alt); padding:1px 6px; border-radius:2px; font-size:0.85em; }
+</style>
+</head>
+<body>
+
+<div class="ticker-wrap">
+  <div class="ticker" id="tickerTrack"></div>
+</div>
+
+<nav>
+  <div class="nav-brand">◆ TERMINAL // TRADING</div>
+  <div class="nav-links">
+    <a href="#bases">Bases</a>
+    <a href="#marches">Marchés</a>
+    <a href="#analyse">Analyse</a>
+    <a href="#strategies">Stratégies</a>
+    <a href="#risque">Risque</a>
+    <a href="#psychologie">Psychologie</a>
+    <a href="#glossaire">Glossaire</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow"><span class="dot"></span> MODULE 00 — INTRODUCTION</div>
+  <h1>Le trading,<br><em>de la tête</em> au pied.</h1>
+  <p class="hero-sub">Un parcours complet à travers les marchés financiers : comment ils fonctionnent, comment les lire, comment s'y positionner — et surtout, comment ne pas s'y brûler. Aucune promesse de gain facile ici, seulement de la structure.</p>
+  <div class="hero-meta">
+    <div><div class="label">MODULES</div><div class="value">07</div></div>
+    <div><div class="label">NIVEAU</div><div class="value">Débutant → Intermédiaire</div></div>
+    <div><div class="label">RÈGLE N°1</div><div class="value">Ne jamais risquer plus que ce qu'on peut perdre</div></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-label"><span>EX/USD — BOUGIES JOURNALIÈRES</span><span id="chartStatus">● EN DIRECT (simulation)</span></div>
+    <svg id="candleChart" viewBox="0 0 900 220" width="100%" height="220" preserveAspectRatio="none"></svg>
+  </div>
+</section>
+
+<section id="bases">
+  <div class="eyebrow"><span class="num">01</span> — LES BASES</div>
+  <h2 class="section-title">Qu'est-ce qu'on fait, exactement ?</h2>
+  <p class="section-desc">Trader, c'est acheter et vendre des actifs financiers dans l'espoir de tirer profit des variations de prix — sur des horizons courts, contrairement à l'investissement de long terme.</p>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <span class="tag">CONCEPT</span>
+      <h3>Acheter (Long)</h3>
+      <p>Parier que le prix va monter. On achète bas, on revend haut. C'est la position la plus intuitive — celle par défaut.</p>
+    </div>
+    <div class="card">
+      <span class="tag">CONCEPT</span>
+      <h3>Vendre à découvert (Short)</h3>
+      <p>Parier que le prix va baisser. On emprunte l'actif, on le vend, puis on le rachète moins cher pour le rendre. Plus risqué : la perte potentielle est théoriquement illimitée.</p>
+    </div>
+    <div class="card">
+      <span class="tag">CONCEPT</span>
+      <h3>Effet de levier</h3>
+      <p>Emprunter du capital pour démultiplier une position. Un levier x10 multiplie les gains — et les pertes — par 10. La cause n°1 de comptes soufflés.</p>
+    </div>
+  </div>
+</section>
+
+<section id="marches">
+  <div class="eyebrow"><span class="num">02</span> — LES MARCHÉS</div>
+  <h2 class="section-title">Quatre terrains de jeu, quatre logiques.</h2>
+  <p class="section-desc">Chaque marché a sa liquidité, ses horaires et son tempérament. Le choisir, c'est déjà une stratégie.</p>
+
+  <div class="panel">
+    <div class="panel-head"><div class="lights"><span></span><span></span><span></span></div> WATCHLIST.MARCHES</div>
+    <div class="panel-body" style="padding:0;">
+      <table>
+        <thead>
+          <tr><th>Marché</th><th>Actif type</th><th>Horaires</th><th>Volatilité</th><th>Accès débutant</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">Actions</td><td>AAPL, LVMH, TotalEnergies</td><td>Heures de bourse locales</td><td class="pos">Modérée</td><td>Facile</td></tr>
+          <tr><td class="name">Forex</td><td>EUR/USD, GBP/JPY</td><td>24h/24, 5j/7</td><td class="pos">Modérée</td><td>Moyen</td></tr>
+          <tr><td class="name">Crypto-actifs</td><td>BTC, ETH</td><td>24h/24, 7j/7</td><td class="neg">Élevée</td><td>Facile mais risqué</td></tr>
+          <tr><td class="name">Matières premières</td><td>Or, pétrole, blé</td><td>Selon contrat</td><td class="pos">Variable</td><td>Difficile</td></tr>
+          <tr><td class="name">Produits dérivés</td><td>Options, futures, CFD</td><td>Selon sous-jacent</td><td class="neg">Élevée</td><td>Déconseillé aux débutants</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="analyse">
+  <div class="eyebrow"><span class="num">03</span> — LIRE LE MARCHÉ</div>
+  <h2 class="section-title">Deux écoles pour décider quand agir.</h2>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <span class="tag">ANALYSE TECHNIQUE</span>
+      <h3>Lire le graphique</h3>
+      <p>On étudie les prix passés, les volumes et les figures graphiques (supports, résistances, moyennes mobiles, RSI, MACD…) pour anticiper les mouvements futurs. Hypothèse de base : le prix intègre déjà toute l'information disponible.</p>
+    </div>
+    <div class="card">
+      <span class="tag">ANALYSE FONDAMENTALE</span>
+      <h3>Lire l'entreprise ou l'économie</h3>
+      <p>On étudie les résultats financiers, les taux d'intérêt, l'inflation, les décisions de banques centrales. Plutôt utilisée pour des horizons plus longs — comprendre <em>pourquoi</em> un actif devrait valoir plus ou moins.</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="panel">
+    <div class="panel-head"><div class="lights"><span></span><span></span><span></span></div> INDICATEURS.COURANTS</div>
+    <div class="panel-body">
+      <dl class="glossary" style="grid-template-columns:1fr 1fr 1fr;">
+        <div><dt>Moyenne mobile</dt><dd>Lisse le prix sur une période pour repérer la tendance de fond.</dd></div>
+        <div><dt>RSI</dt><dd>Mesure si un actif est en zone de surachat ou de survente (0–100).</dd></div>
+        <div><dt>Support / Résistance</dt><dd>Niveaux de prix où l'actif a tendance à rebondir ou buter.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="strategies">
+  <div class="eyebrow"><span class="num">04</span> — STRATÉGIES</div>
+  <h2 class="section-title">Le même marché, quatre rythmes différents.</h2>
+  <p class="section-desc">L'horizon de temps choisi change tout : le stress, le temps requis, et le type d'analyse à privilégier.</p>
+
+  <div class="strat-list">
+    <div class="strat-row">
+      <div class="idx">01</div>
+      <div><h3>Scalping</h3><p class="meta">Multiplier les micro-positions pour capter de petits mouvements de prix, plusieurs dizaines de fois par jour.</p></div>
+      <div class="horizon">HORIZON<b>Secondes → minutes</b></div>
+    </div>
+    <div class="strat-row">
+      <div class="idx">02</div>
+      <div><h3>Day trading</h3><p class="meta">Ouvrir et fermer toutes ses positions dans la même journée, sans rien garder du jour au lendemain.</p></div>
+      <div class="horizon">HORIZON<b>Minutes → heures</b></div>
+    </div>
+    <div class="strat-row">
+      <div class="idx">03</div>
+      <div><h3>Swing trading</h3><p class="meta">Garder une position plusieurs jours à plusieurs semaines pour capter un mouvement de plus grande ampleur.</p></div>
+      <div class="horizon">HORIZON<b>Jours → semaines</b></div>
+    </div>
+    <div class="strat-row">
+      <div class="idx">04</div>
+      <div><h3>Position trading</h3><p class="meta">Se rapproche de l'investissement : on garde des mois, voire des années, en s'appuyant surtout sur l'analyse fondamentale.</p></div>
+      <div class="horizon">HORIZON<b>Mois → années</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="risque">
+  <div class="eyebrow"><span class="num">05</span> — GESTION DU RISQUE</div>
+  <h2 class="section-title">La seule partie qui détermine si vous survivez.</h2>
+  <p class="section-desc">La majorité des traders débutants ne perdent pas à cause d'une mauvaise analyse — mais à cause d'une mauvaise gestion du risque.</p>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <span class="tag">RÈGLE</span>
+      <h3>Stop-loss</h3>
+      <p>Un ordre automatique qui clôture la position si elle atteint un niveau de perte défini à l'avance. On le fixe <em>avant</em> d'entrer en position, jamais après.</p>
+    </div>
+    <div class="card">
+      <span class="tag">RÈGLE</span>
+      <h3>Taille de position</h3>
+      <p>Ne jamais risquer plus de 1 à 2% de son capital total sur une seule position. C'est ce qui permet d'encaisser une série de pertes sans être éliminé.</p>
+    </div>
+    <div class="card">
+      <span class="tag">RÈGLE</span>
+      <h3>Ratio risque/rendement</h3>
+      <p>Viser un gain potentiel au moins deux fois supérieur à la perte potentielle. Avec un ratio de 1:2, on peut se tromper une fois sur deux et rester rentable.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:24px;">
+    <div class="panel-head"><div class="lights"><span></span><span></span><span></span></div> SIMULATION.SERIE_DE_TRADES — capital risqué à 1% vs 10% par trade</div>
+    <div class="panel-body">
+      <div class="risk-visual" id="riskBars"></div>
+      <p style="color:var(--text-muted); font-size:0.82rem;">Avec 10 pertes consécutives : à 1% de risque par trade, il reste ~90% du capital. À 10% de risque par trade, il ne reste presque plus rien — et il faudrait un gain de +900% pour revenir à zéro.</p>
+    </div>
+  </div>
+</section>
+
+<section id="psychologie">
+  <div class="eyebrow"><span class="num">06</span> — PSYCHOLOGIE</div>
+  <h2 class="section-title">Le marché ne teste pas votre analyse. Il teste vos nerfs.</h2>
+  <p class="section-desc">Le cycle émotionnel du trader amateur revient presque toujours au même endroit — et c'est précisément prévisible.</p>
+
+  <div class="cycle">
+    <div class="node"><span class="n">01 — ENTRÉE</span>Excitation, conviction. « Cette fois, c'est la bonne. »</div>
+    <div class="node euphoria"><span class="n">02 — GAIN</span>Euphorie. Envie d'augmenter la taille des positions.</div>
+    <div class="node"><span class="n">03 — RETOURNEMENT</span>Déni. On espère que le marché « revienne », on ne coupe pas la perte.</div>
+    <div class="node panic"><span class="n">04 — PANIQUE</span>Vente en catastrophe, souvent au pire moment possible.</div>
+    <div class="node"><span class="n">05 — REVANCHE</span>« Revenge trading » : reprendre une position immédiatement pour se refaire, sans plan.</div>
+  </div>
+
+  <p style="margin-top:26px; color:var(--text-muted); font-size:0.88rem; max-width:640px;">Un plan de trading écrit à l'avance — et respecté pendant l'exécution — est le seul outil connu pour casser ce cycle.</p>
+</section>
+
+<section id="glossaire">
+  <div class="eyebrow"><span class="num">07</span> — GLOSSAIRE</div>
+  <h2 class="section-title">Le vocabulaire minimum pour ne pas se perdre.</h2>
+
+  <dl class="glossary">
+    <div><dt>Spread</dt><dd>Écart entre le prix d'achat et de vente proposé par le courtier.</dd></div>
+    <div><dt>Liquidité</dt><dd>Facilité à acheter ou vendre un actif sans faire bouger son prix.</dd></div>
+    <div><dt>Volatilité</dt><dd>Amplitude des variations de prix sur une période donnée.</dd></div>
+    <div><dt>Drawdown</dt><dd>Baisse maximale du capital depuis son plus haut niveau.</dd></div>
+    <div><dt>Take-profit</dt><dd>Ordre automatique qui clôture une position en gain à un niveau fixé à l'avance.</dd></div>
+    <div><dt>Marge</dt><dd>Le dépôt de garantie exigé pour ouvrir une position à effet de levier.</dd></div>
+    <div><dt>Carnet d'ordres</dt><dd>Liste en temps réel des ordres d'achat et de vente en attente sur un actif.</dd></div>
+    <div><dt>Slippage</dt><dd>Écart entre le prix attendu d'un ordre et le prix réellement exécuté.</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <div>◆ TERMINAL // TRADING — Document pédagogique</div>
+  <div class="warn"><b>Avertissement :</b> ce contenu est informatif et ne constitue pas un conseil en investissement. Le trading comporte un risque de perte en capital, potentiellement supérieur au dépôt initial en cas d'effet de levier.</div>
+</footer>
+
+<script>
+  // ---- Ticker content ----
+  const tickerItems = [
+    ["EUR/USD","1.0842","up"], ["BTC/USD","64 210","down"], ["AAPL","228.4","up"],
+    ["OR","2 385","up"], ["PÉTROLE WTI","78.6","down"], ["ETH/USD","3 412","up"],
+    ["CAC 40","7 940","down"], ["GBP/USD","1.2711","up"], ["S&P 500","5 512","up"],
+    ["ARGENT","29.4","down"]
+  ];
+  function buildTicker(){
+    const track = document.getElementById('tickerTrack');
+    let html = '';
+    for(let r=0;r<2;r++){
+      tickerItems.forEach(([n,p,dir])=>{
+        html += `<span class="${dir}">${n} &nbsp;${p} &nbsp;${dir==='up'?'▲':'▼'}</span>`;
+      });
+    }
+    track.innerHTML = html;
+  }
+  buildTicker();
+
+  // ---- Candlestick chart (deterministic pseudo-random walk) ----
+  function buildCandles(){
+    const svg = document.getElementById('candleChart');
+    const n = 46;
+    const w = 900, h = 220;
+    const cw = w / n;
+    let price = 120;
+    let seed = 42;
+    function rand(){ seed = (seed*9301+49297)%233280; return seed/233280; }
+    let path = '';
+    let candles = [];
+    for(let i=0;i<n;i++){
+      const open = price;
+      const change = (rand()-0.48) * 14;
+      const close = open + change;
+      const high = Math.max(open,close) + rand()*6;
+      const low = Math.min(open,close) - rand()*6;
+      candles.push({open,close,high,low});
+      price = close;
+    }
+    const allVals = candles.flatMap(c=>[c.high,c.low]);
+    const min = Math.min(...allVals), max = Math.max(...allVals);
+    const scaleY = v => h - 20 - ( (v-min)/(max-min) ) * (h-40);
+
+    let svgEls = '';
+    candles.forEach((c,i)=>{
+      const x = i*cw + cw/2;
+      const up = c.close >= c.open;
+      const color = up ? 'var(--green)' : 'var(--red)';
+      const yOpen = scaleY(c.open), yClose = scaleY(c.close);
+      const yHigh = scaleY(c.high), yLow = scaleY(c.low);
+      const bodyTop = Math.min(yOpen,yClose);
+      const bodyH = Math.max(Math.abs(yClose-yOpen), 1.5);
+      svgEls += `<line x1="${x}" y1="${yHigh}" x2="${x}" y2="${yLow}" stroke="${color}" stroke-width="1" opacity="0.9"/>`;
+      svgEls += `<rect x="${x-cw*0.32}" y="${bodyTop}" width="${cw*0.64}" height="${bodyH}" fill="${color}" opacity="0.9">
+        <animate attributeName="opacity" values="0;0.9" dur="0.6s" begin="${i*0.035}s" fill="freeze"/>
+      </rect>`;
+    });
+    svg.innerHTML = svgEls;
+  }
+  buildCandles();
+
+  // ---- Risk bars visual ----
+  function buildRiskBars(){
+    const container = document.getElementById('riskBars');
+    let cap1 = 100, cap10 = 100;
+    let html = '';
+    for(let i=0;i<10;i++){
+      cap1 *= 0.99;
+      cap10 *= 0.90;
+      const h1 = Math.max(cap1,4);
+      const h10 = Math.max(cap10,4);
+      html += `<div class="bar safe" style="height:${h1}px;" title="1% — trade ${i+1}: ${cap1.toFixed(1)}%"></div>`;
+    }
+    container.innerHTML = html + '<div style="width:1px;background:var(--border-bright);align-self:stretch;margin:0 6px;"></div>';
+    let html2 = '';
+    let c2 = 100;
+    for(let i=0;i<10;i++){
+      c2 *= 0.90;
+      html2 += `<div class="bar" style="height:${Math.max(c2,4)}px;" title="10% — trade ${i+1}: ${c2.toFixed(1)}%"></div>`;
+    }
+    container.innerHTML += html2;
+  }
+  buildRiskBars();
+</script>
+
+</body>
+</html>
